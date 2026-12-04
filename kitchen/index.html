@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TasteHut: Order on WhatsApp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap">
+<style>
+
+:root{
+  --ink:#14241c;     
+  --leaf:#1f5b3f;     
+  --yolk:#f4c430;     
+  --chalk:#f7f6f0;    
+  --chili:#b8322a;    
+  --line:#d9d6c8;
+  --font:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:var(--font);background:var(--chalk);color:var(--ink);line-height:1.5;padding-bottom:5rem}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--yolk);outline-offset:2px}
+
+/* ============  HEADER + HERO ============ */
+.demo{background:var(--ink);color:#fff;text-align:center;font-size:.85rem;padding:.4rem 1rem}
+.hero{background:var(--leaf);color:#fff;padding:2.5rem 1.25rem 3rem}
+.hero>div{max-width:68rem;margin:auto}
+.hero h1{font-size:clamp(2.4rem,9vw,4.8rem);font-weight:800;line-height:1;letter-spacing:-.03em}
+.hero p{max-width:34rem;margin-top:1rem;font-size:1.1rem;opacity:.92}
+.hero .open{margin-top:1.25rem;display:inline-block;background:var(--yolk);color:var(--ink);
+  font-weight:600;padding:.4rem .9rem;border-radius:2rem;font-size:.95rem}
+
+/* ============ . LAYOUT: menu on the left ============ */
+.layout{max-width:68rem;margin:auto;padding:1.5rem 1.25rem;display:grid;gap:2rem}
+@media(min-width:900px){.layout{grid-template-columns:1fr 22rem;align-items:start}}
+
+/* category tabs */
+.tabs{display:flex;gap:.5rem;overflow-x:auto;padding-bottom:.5rem;margin-bottom:1rem}
+.tab{border:2px solid var(--leaf);background:transparent;border-radius:2rem;padding:.35rem 1rem;
+  cursor:pointer;white-space:nowrap;font-weight:600}
+.tab[aria-pressed="true"]{background:var(--leaf);color:#fff}
+
+/* menu items */
+.item{display:flex;justify-content:space-between;align-items:center;gap:1rem;
+  padding:.9rem 0 .9rem .9rem;border-bottom:1px solid var(--line);border-left:6px solid var(--leaf)}
+.item h3{font-size:1.1rem;font-weight:600}
+.item .price{font-weight:800}
+.item small{opacity:.7}
+.add{background:var(--leaf);color:#fff;border:0;border-radius:.5rem;padding:.5rem 1rem;cursor:pointer;font-weight:600}
+.add:hover{background:#17472f}
+
+/* ============ . THE RECEIPT ============ */
+.receipt{background:#fff;border:2px dashed var(--ink);border-radius:.25rem;padding:1.25rem}
+.receipt h2{font-size:1.3rem;font-weight:800;margin-bottom:.75rem}
+.line{display:grid;grid-template-columns:1fr auto;gap:.25rem .75rem;padding:.5rem 0;border-bottom:1px dotted var(--line)}
+.qty{display:flex;align-items:center;gap:.4rem}
+.qty button{width:1.8rem;height:1.8rem;border:1px solid var(--ink);background:#fff;border-radius:50%;cursor:pointer;font-weight:800}
+.total{display:flex;justify-content:space-between;font-size:1.25rem;font-weight:800;margin:1rem 0}
+.empty{opacity:.7;padding:.5rem 0}
+label{display:block;font-weight:600;font-size:.9rem;margin-top:.75rem}
+input,textarea{width:100%;border:1px solid var(--ink);border-radius:.4rem;padding:.5rem;background:var(--chalk)}
+.send{width:100%;margin-top:1rem;background:#25d366;color:#08240f;border:0;border-radius:.5rem;
+  padding:.8rem;font-weight:800;font-size:1.05rem;cursor:pointer}
+.send:hover{background:#1fb858}
+.msg{min-height:1.4rem;margin-top:.5rem;color:var(--chili);font-weight:600}
+
+/* ============  MOBILE ============ */
+@media(max-width:899px){
+  .receipt{position:fixed;inset:auto 0 0 0;max-height:85vh;overflow:auto;z-index:20;
+    transform:translateY(105%);transition:transform .25s}
+  .receipt.open{transform:none}
+  .bar{position:fixed;inset:auto 0 0 0;z-index:10;background:var(--ink);color:#fff;
+    display:flex;justify-content:space-between;align-items:center;padding:.8rem 1.25rem}
+  .bar button{background:var(--yolk);color:var(--ink);border:0;border-radius:.5rem;padding:.55rem 1.1rem;font-weight:800;cursor:pointer}
+}
+@media(min-width:900px){.bar,.close{display:none}}
+.close{float:right;background:none;border:0;font-size:1.6rem;cursor:pointer}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="demo">view and send your order</div>
+
+<header class="hero">
+  <div>
+    <h1 id="biz-name"></h1>
+    <p id="biz-tagline"></p>
+    <span class="open" id="biz-hours"></span>
+  </div>
+</header>
+
+<div class="layout">
+  <main id="menu">
+    <div class="tabs" id="tabs" role="group" aria-label="Menu categories"></div>
+    <div id="items"></div>
+  </main>
+
+  <aside class="receipt" id="receipt" aria-label="Your order">
+    <button class="close" id="close" aria-label="Close order">×</button>
+    <h2>Your order</h2>
+    <div id="cart-lines"></div>
+    <div class="total"><span>Total</span><span id="cart-total">₦0</span></div>
+
+    <label for="cust-name">Your name</label>
+    <input id="cust-name" autocomplete="name" placeholder="e.g. Terna">
+    <label for="cust-note">Address or note (optional)</label>
+    <textarea id="cust-note" rows="2" placeholder="Delivery address, or “less pepper”"></textarea>
+
+    <button class="send" id="send">Send order on WhatsApp</button>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  </aside>
+</div>
+
+<!-- Mobile-only bar: shows the running total and opens the receipt sheet -->
+<div class="bar">
+  <span><strong id="bar-count">0</strong> items · <strong id="bar-total">₦0</strong></span>
+  <button id="open">View order</button>
+</div>
+
+<script>
+
+/* ---------- STEP 1: CONFIG: everything about the business ---------- */
+const CONFIG = {
+  name: "TasteHut",
+  tagline: "Home-style Nigerian meals, cooked fresh and kept hot. Pick your food, tap send, and we get your order on WhatsApp.",
+  hours: "Open daily, 10am to 9pm",
+  phone: "+2348119815833",
+  currency: "₦"
+};
+
+/* ---------- STEP 2: MENU: one object per dish ---------- */
+const MENU = [
+  { id: 1,  category: "Mains",           name: "Jollof Rice & Chicken",   price: 3500, note: "Served with plantain" },
+  { id: 2,  category: "Mains",           name: "Fried Rice & Fish",       price: 3500 },
+  { id: 3,  category: "Mains",           name: "Native Rice",             price: 3000, note: "Palm-oil rice with smoked fish" },
+  { id: 4,  category: "Soups & Swallow", name: "Pounded Yam & Egusi",     price: 4000 },
+  { id: 5,  category: "Soups & Swallow", name: "Eba & Okra Soup",         price: 3000 },
+  { id: 6,  category: "Soups & Swallow", name: "Goat Meat Pepper Soup",   price: 3500, note: "Very hot" },
+  { id: 7,  category: "Snacks",          name: "Moi Moi",                 price: 800 },
+  { id: 8,  category: "Snacks",          name: "Puff-Puff (10 pieces)",   price: 1000 },
+  { id: 9,  category: "Snacks",          name: "Beef Suya",               price: 2000 },
+  { id: 10, category: "Drinks",          name: "Zobo (500ml)",            price: 1000, note: "Chilled" },
+  { id: 11, category: "Drinks",          name: "Chapman",                 price: 1500 },
+  { id: 12, category: "Drinks",          name: "Bottled Water",           price: 300 }
+];
+
+/* ---------- STEP 3: HELPERS ---------- */
+const $ = (id) => document.getElementById(id);                 
+const money = (n) => CONFIG.currency + n.toLocaleString();     
+
+// The cart is a plain object: { dishId: quantity }.  Example: { 1: 2, 10: 1 }
+let cart = {};
+let activeCategory = "All";
+
+/* localStorage keeps the order if the customer refreshes the page.
+   try/catch because some browsers block storage (private mode, in-app browsers). */
+function saveCart() { try { localStorage.setItem("cart", JSON.stringify(cart)); } catch (e) {} }
+function loadCart() { try { cart = JSON.parse(localStorage.getItem("cart")) || {}; } catch (e) { cart = {}; } }
+
+/* ---------- STEP 4: RENDER THE MENU ---------- */
+function renderTabs() {
+  // Build the category list from the menu itself, so new categories appear automatically.
+  const cats = ["All", ...new Set(MENU.map((m) => m.category))];
+  $("tabs").innerHTML = cats.map((c) =>
+    `<button class="tab" aria-pressed="${c === activeCategory}" data-cat="${c}">${c}</button>`
+  ).join("");
+}
+
+function renderItems() {
+  const shown = activeCategory === "All" ? MENU : MENU.filter((m) => m.category === activeCategory);
+  $("items").innerHTML = shown.map((m) => `
+    <div class="item">
+      <div>
+        <h3>${m.name}</h3>
+        ${m.note ? `<small>${m.note}</small><br>` : ""}
+        <span class="price">${money(m.price)}</span>
+      </div>
+      <button class="add" data-add="${m.id}" aria-label="Add ${m.name} to order">Add</button>
+    </div>`).join("");
+}
+
+/* ---------- STEP 5: CART LOGIC ---------- */
+function change(id, delta) {
+  cart[id] = (cart[id] || 0) + delta;     
+  if (cart[id] <= 0) delete cart[id];     
+  saveCart();
+  renderCart();
+}
+
+function cartLines() {
+  // Turn { 1: 2 } into [{...dish, qty: 2}] so we can display and total it.
+  return Object.keys(cart).map((id) => {
+    const dish = MENU.find((m) => m.id === Number(id));
+    return { ...dish, qty: cart[id] };
+  });
+}
+
+function renderCart() {
+  const lines = cartLines();
+  const total = lines.reduce((sum, l) => sum + l.price * l.qty, 0);
+  const count = lines.reduce((sum, l) => sum + l.qty, 0);
+
+  $("cart-lines").innerHTML = lines.length
+    ? lines.map((l) => `
+        <div class="line">
+          <span>${l.name}</span><strong>${money(l.price * l.qty)}</strong>
+          <span class="qty">
+            <button data-dec="${l.id}" aria-label="One less ${l.name}">−</button>
+            <span>${l.qty}</span>
+            <button data-inc="${l.id}" aria-label="One more ${l.name}">+</button>
+          </span>
+        </div>`).join("")
+    : `<p class="empty">Nothing here yet. Tap “Add” on a dish.</p>`;
+
+  $("cart-total").textContent = money(total);
+  $("bar-total").textContent = money(total);
+  $("bar-count").textContent = count;
+}
+
+/* ---------- STEP 6: SEND THE ORDER TO WHATSAPP ---------- */
+function sendOrder() {
+  const lines = cartLines();
+  if (!lines.length) { $("msg").textContent = "Add at least one dish before sending."; return; }
+
+  const name = $("cust-name").value.trim();
+  if (!name) { $("msg").textContent = "Please enter your name so we know who the order is for."; $("cust-name").focus(); return; }
+
+  const note = $("cust-note").value.trim();
+  const total = lines.reduce((sum, l) => sum + l.price * l.qty, 0);
+
+  // Build the message one line at a time. \n means "new line" in WhatsApp.
+  let text = `Hello ${CONFIG.name}, my name is ${name}. I’d like to order:\n`;
+  lines.forEach((l) => { text += `• ${l.qty} x ${l.name} = ${money(l.price * l.qty)}\n`; });
+  text += `\nTotal: ${money(total)}`;
+  if (note) text += `\nNote: ${note}`;
+
+  // encodeURIComponent makes the text safe to place inside a link (spaces, ₦, newlines...)
+  const url = `https://wa.me/${CONFIG.phone}?text=${encodeURIComponent(text)}`;
+  $("msg").textContent = "";
+  window.open(url, "_blank");
+}
+
+/* ---------- STEP 7: WIRE EVERYTHING TOGETHER ---------- */
+document.addEventListener("click", (e) => {
+  const t = e.target;
+  if (t.dataset.add) { change(Number(t.dataset.add), 1); $("msg").textContent = ""; }
+  if (t.dataset.inc) change(Number(t.dataset.inc), 1);
+  if (t.dataset.dec) change(Number(t.dataset.dec), -1);
+  if (t.dataset.cat) { activeCategory = t.dataset.cat; renderTabs(); renderItems(); }
+});
+$("send").addEventListener("click", sendOrder);
+$("open").addEventListener("click", () => $("receipt").classList.add("open"));
+$("close").addEventListener("click", () => $("receipt").classList.remove("open"));
+
+// Fill in the business details, then draw the page.
+$("biz-name").textContent = CONFIG.name;
+$("biz-tagline").textContent = CONFIG.tagline;
+$("biz-hours").textContent = CONFIG.hours;
+document.title = CONFIG.name + ": Order on WhatsApp";
+
+loadCart();
+renderTabs();
+renderItems();
+renderCart();
+</script>
+</body>
+</html>
